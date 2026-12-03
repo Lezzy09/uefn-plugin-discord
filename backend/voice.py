@@ -126,7 +126,10 @@ def speech_for(reply: str) -> str:
     """What to say for a finished agent reply: Ducky's spoken summary (cheap voice model,
     no code or paths read out), else the reply with markdown stripped."""
     try:
-        from backend.voice.summary import summarize_for_speech
+        try:
+            from backend.plugin_api import summarize_for_speech
+        except ImportError:  # app older than backend.plugin_api
+            from backend.voice.summary import summarize_for_speech
 
         out = summarize_for_speech(reply)
         if out.get("ok") and str(out.get("text") or "").strip():
@@ -198,7 +201,10 @@ def heard_for_bob(text: str, wake: list[str], awake: bool) -> str | None:
 
 def _openai_key() -> str:
     try:
-        from backend.agent.secrets import get_key
+        try:
+            from backend.plugin_api import get_key
+        except ImportError:  # app older than backend.plugin_api
+            from backend.agent.secrets import get_key
 
         return (get_key("openai") or "").strip()
     except Exception:
@@ -477,7 +483,10 @@ class _Session:
                 return str(ev.get("text") or "").strip()
             with open(wav, "rb") as f:
                 b64 = base64.b64encode(f.read()).decode("ascii")
-            from backend.voice.transcription import transcribe_audio  # Ducky's own STT
+            try:
+                from backend.plugin_api import transcribe_audio
+            except ImportError:  # app older than backend.plugin_api
+                from backend.voice.transcription import transcribe_audio  # Ducky's own STT
 
             out = transcribe_audio(b64, "audio/wav")
             if not out.get("ok"):
@@ -495,7 +504,10 @@ class _Session:
         the call so far and what the agent is doing. Real work ("HANDOFF") goes to the agent in
         the background, so BoB keeps talking while it works and speaks its result when done."""
         try:
-            from backend.voice.lane import run_voice_lane
+            try:
+                from backend.plugin_api import run_voice_lane
+            except ImportError:  # app older than backend.plugin_api
+                from backend.voice.lane import run_voice_lane
         except ImportError:  # an app without the live lane: the agent answers everything
             self._answer(lines, trusted=trusted)
             return
@@ -549,7 +561,10 @@ class _Session:
 
     def _answer(self, lines: list[tuple[str, str, str]], *, trusted: bool, filler: bool = True) -> None:
         """trusted (allow list) → the agent with tools; anyone else → chat-only ("ask") in its own chat."""
-        from backend.agent.a2a_format import wrap_untrusted
+        try:
+            from backend.plugin_api import wrap_untrusted
+        except ImportError:  # app older than backend.plugin_api
+            from backend.agent.a2a_format import wrap_untrusted
         from . import commands, screen
         from .host import host
 
@@ -642,7 +657,10 @@ class _Session:
         if voice.startswith("plugin:"):
             try:
                 _, pid, vid = voice.split(":", 2)
-                from backend.uefn_plugins.host import get_tts_synthesizer
+                try:
+                    from backend.plugin_api import get_tts_synthesizer
+                except ImportError:  # app older than backend.plugin_api
+                    from backend.uefn_plugins.host import get_tts_synthesizer
 
                 synth = get_tts_synthesizer(pid)
                 out = synth(text, vid) if synth else None
@@ -721,7 +739,10 @@ def _sapi_wav(text: str, voice: str = "") -> str:
 
 
 def _pick_profile(ducky: str) -> dict[str, Any]:
-    from frontend.agent_profiles import list_agent_profiles_available
+    try:
+        from backend.plugin_api import list_agent_profiles_available
+    except ImportError:  # app older than backend.plugin_api
+        from frontend.agent_profiles import list_agent_profiles_available
 
     from . import commands
 

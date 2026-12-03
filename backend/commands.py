@@ -319,7 +319,10 @@ def _send(channel_id: str, text: str, bot_id: str = bots.DEFAULT_BOT_ID) -> None
 
 
 def _roster_text(prefix: str) -> str:
-    from frontend.agent_profiles import list_agent_profiles_available
+    try:
+        from backend.plugin_api import list_agent_profiles_available
+    except ImportError:  # app older than backend.plugin_api
+        from frontend.agent_profiles import list_agent_profiles_available
 
     lines = [
         f"🦆 **Your duckies** — `{prefix} <id|name> <message>` "
@@ -337,8 +340,14 @@ def _roster_text(prefix: str) -> str:
 
 
 def _spawn_conv(profile: dict[str, Any]) -> str:
-    from backend.tools.panel.ducky_panel import _profile_spawn_kwargs
-    from frontend.settings import PanelSettings
+    try:
+        from backend.plugin_api import _profile_spawn_kwargs
+    except ImportError:  # app older than backend.plugin_api
+        from backend.tools.panel.ducky_panel import _profile_spawn_kwargs
+    try:
+        from backend.plugin_api import PanelSettings
+    except ImportError:  # app older than backend.plugin_api
+        from frontend.settings import PanelSettings
     from .host import host
 
     create_conversation = host("create_conversation")
@@ -366,7 +375,10 @@ def _run_command(
         if _run_builtin(rest, channel_id, bot_id, prefix, author_id):
             return
 
-        from frontend.agent_profiles import list_agent_profiles_available
+        try:
+            from backend.plugin_api import list_agent_profiles_available
+        except ImportError:  # app older than backend.plugin_api
+            from frontend.agent_profiles import list_agent_profiles_available
         from .host import host
 
         run_message_and_wait = host("run_message_and_wait")
@@ -400,7 +412,10 @@ def _run_command(
                 conv_id = _spawn_conv(profile)
                 _convs[key] = conv_id
             _send(channel_id, f"🦆 **{name}** is on it…", bot_id)
-            from backend.agent.a2a_format import wrap_untrusted  # the app's; imported where used
+            try:
+                from backend.plugin_api import wrap_untrusted
+            except ImportError:  # app older than backend.plugin_api
+                from backend.agent.a2a_format import wrap_untrusted  # the app's; imported where used
 
             outcome = run_message_and_wait(
                 conv_id,

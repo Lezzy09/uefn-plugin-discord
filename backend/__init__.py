@@ -17,7 +17,10 @@ def _in_app() -> bool:
     """The app window, not a tool server or an agent host: only it runs the bots' gateway,
     the poller and Discord presence, so Discord sees one Ducky, not one per process."""
     try:
-        from backend.process_role import role
+        try:
+            from backend.plugin_api import role
+        except ImportError:  # app older than backend.plugin_api
+            from backend.process_role import role
     except ImportError:  # a core without process roles
         return os.environ.get("UEFN_DUCKY_MCP_BRIDGE") != "1"
     return role() == "app"

@@ -8,7 +8,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from backend.util.json_util import tool_json
+try:
+    from backend.plugin_api import tool_json
+except ImportError:  # app older than backend.plugin_api
+    from backend.util.json_util import tool_json
 
 from . import bots as discord_bots
 from . import client

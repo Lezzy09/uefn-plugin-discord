@@ -17,7 +17,10 @@ def _bot_id(bot_id: str | None = None) -> str:
 
 def _push(event: dict[str, Any]) -> None:
     try:
-        from frontend.ui_web.verse_editor.panel_events import push_agent_event
+        try:
+            from backend.plugin_api import push_agent_event
+        except ImportError:  # app older than backend.plugin_api
+            from frontend.ui_web.verse_editor.panel_events import push_agent_event
 
         push_agent_event(event)
     except Exception:

@@ -14,8 +14,14 @@ import uuid
 from dataclasses import asdict, dataclass
 from typing import Any
 
-from frontend.atomic_json import read_json_object, write_json_atomic
-from frontend.settings import default_app_data_dir
+try:
+    from backend.plugin_api import read_json_object, write_json_atomic
+except ImportError:  # app older than backend.plugin_api
+    from frontend.atomic_json import read_json_object, write_json_atomic
+try:
+    from backend.plugin_api import default_app_data_dir
+except ImportError:  # app older than backend.plugin_api
+    from frontend.settings import default_app_data_dir
 
 DEFAULT_BOT_ID = "default"
 DEFAULT_PREFIX = "!ducky"
@@ -105,7 +111,10 @@ def _migrate_legacy_if_needed() -> None:
         if path.is_file() and _read_raw():
             _migrated = True
             return
-        from backend.agent.secrets import get_key
+        try:
+            from backend.plugin_api import get_key
+        except ImportError:  # app older than backend.plugin_api
+            from backend.agent.secrets import get_key
 
         legacy_token = (get_key(_LEGACY_TOKEN) or "").strip()
         legacy_guild = (get_key(_LEGACY_GUILD) or "").strip()
@@ -132,7 +141,10 @@ def _migrate_legacy_if_needed() -> None:
         _write_raw([profile.to_dict()])
         # Mirror token into namespaced key when only legacy exists.
         if legacy_token and not (get_key(token_secret_key(DEFAULT_BOT_ID)) or "").strip():
-            from backend.agent.secrets import set_key
+            try:
+                from backend.plugin_api import set_key
+            except ImportError:  # app older than backend.plugin_api
+                from backend.agent.secrets import set_key
 
             set_key(token_secret_key(DEFAULT_BOT_ID), legacy_token)
         _migrated = True
@@ -182,7 +194,10 @@ def enabled_bots() -> list[BotProfile]:
 
 
 def get_token(bot_id: str | None = None) -> str | None:
-    from backend.agent.secrets import get_key
+    try:
+        from backend.plugin_api import get_key
+    except ImportError:  # app older than backend.plugin_api
+        from backend.agent.secrets import get_key
 
     bid = _norm_id(bot_id)
     tok = (get_key(token_secret_key(bid)) or "").strip()
@@ -195,7 +210,10 @@ def get_token(bot_id: str | None = None) -> str | None:
 
 
 def get_guild_id(bot_id: str | None = None) -> str | None:
-    from backend.agent.secrets import get_key
+    try:
+        from backend.plugin_api import get_key
+    except ImportError:  # app older than backend.plugin_api
+        from backend.agent.secrets import get_key
 
     bid = _norm_id(bot_id)
     b = get_bot(bid)
@@ -208,7 +226,10 @@ def get_guild_id(bot_id: str | None = None) -> str | None:
 
 
 def get_post_as(bot_id: str | None = None) -> str:
-    from backend.agent.secrets import get_key
+    try:
+        from backend.plugin_api import get_key
+    except ImportError:  # app older than backend.plugin_api
+        from backend.agent.secrets import get_key
 
     bid = _norm_id(bot_id)
     b = get_bot(bid)
@@ -220,7 +241,10 @@ def get_post_as(bot_id: str | None = None) -> str:
 
 
 def get_allowed_ids(bot_id: str | None = None) -> str:
-    from backend.agent.secrets import get_key
+    try:
+        from backend.plugin_api import get_key
+    except ImportError:  # app older than backend.plugin_api
+        from backend.agent.secrets import get_key
 
     bid = _norm_id(bot_id)
     b = get_bot(bid)
@@ -237,7 +261,10 @@ def get_prefix(bot_id: str | None = None) -> str:
 
 
 def get_channel_id(bot_id: str | None = None) -> str:
-    from backend.agent.secrets import get_key
+    try:
+        from backend.plugin_api import get_key
+    except ImportError:  # app older than backend.plugin_api
+        from backend.agent.secrets import get_key
 
     bid = _norm_id(bot_id)
     b = get_bot(bid)
@@ -268,7 +295,10 @@ def set_channel_id(bot_id: str | None, channel_id: str) -> None:
             )
         _write_raw(out)
     if bid == DEFAULT_BOT_ID:
-        from backend.agent.secrets import set_key
+        try:
+            from backend.plugin_api import set_key
+        except ImportError:  # app older than backend.plugin_api
+            from backend.agent.secrets import set_key
 
         set_key(_LEGACY_CHANNEL, cid)
 
@@ -287,7 +317,10 @@ def save_bot(
     create: bool = False,
 ) -> BotProfile:
     """Create or update a bot profile. ``token`` optional (blank = keep existing)."""
-    from backend.agent.secrets import set_key
+    try:
+        from backend.plugin_api import set_key
+    except ImportError:  # app older than backend.plugin_api
+        from backend.agent.secrets import set_key
 
     with _lock:
         _migrate_legacy_if_needed()
@@ -351,7 +384,10 @@ def save_bot(
 
 
 def delete_bot(bot_id: str) -> None:
-    from backend.agent.secrets import clear_key
+    try:
+        from backend.plugin_api import clear_key
+    except ImportError:  # app older than backend.plugin_api
+        from backend.agent.secrets import clear_key
 
     bid = _norm_id(bot_id)
     with _lock:
@@ -396,7 +432,10 @@ def prune_empty_duplicate_bots() -> int:
 
 def public_list() -> list[dict[str, Any]]:
     """UI-safe list (no tokens)."""
-    from backend.agent.secrets import get_key
+    try:
+        from backend.plugin_api import get_key
+    except ImportError:  # app older than backend.plugin_api
+        from backend.agent.secrets import get_key
 
     prune_empty_duplicate_bots()
     out: list[dict[str, Any]] = []

@@ -496,7 +496,10 @@ def _handle_message_create(bot_id: str, data: Any) -> None:
             try:
                 if poller.watched_channel(bot_id) == cid:
                     poller.note_message(msg, cid, bot_id)
-                    from frontend.ui_web.verse_editor.panel_events import push_agent_event
+                    try:
+                        from backend.plugin_api import push_agent_event
+                    except ImportError:  # app older than backend.plugin_api
+                        from frontend.ui_web.verse_editor.panel_events import push_agent_event
 
                     push_agent_event(
                         {

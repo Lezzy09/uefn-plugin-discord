@@ -21,8 +21,14 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from frontend.atomic_json import read_json_object, write_json_atomic
-from frontend.settings import default_app_data_dir
+try:
+    from backend.plugin_api import read_json_object, write_json_atomic
+except ImportError:  # app older than backend.plugin_api
+    from frontend.atomic_json import read_json_object, write_json_atomic
+try:
+    from backend.plugin_api import default_app_data_dir
+except ImportError:  # app older than backend.plugin_api
+    from frontend.settings import default_app_data_dir
 
 _OP_HANDSHAKE = 0
 _OP_FRAME = 1
@@ -102,8 +108,14 @@ def _uefn_open() -> bool:
     # The UEFN listener's health answer: one loopback GET per tick, where a process list
     # would start tasklist twice every 15 s for as long as Discord is open.
     try:
-        from backend.bridge import listener_get_health
-        from frontend.settings import PANEL_LISTENER_PORT
+        try:
+            from backend.plugin_api import listener_get_health
+        except ImportError:  # app older than backend.plugin_api
+            from backend.bridge import listener_get_health
+        try:
+            from backend.plugin_api import PANEL_LISTENER_PORT
+        except ImportError:  # app older than backend.plugin_api
+            from frontend.settings import PANEL_LISTENER_PORT
 
         health = listener_get_health(PANEL_LISTENER_PORT, timeout=0.5)
         return bool(health is not None and health.get("status") == "ok")

@@ -13,8 +13,14 @@ import urllib.error
 import urllib.request
 from typing import Any
 
-from frontend.atomic_json import read_json_object, write_json_atomic
-from frontend.settings import default_app_data_dir
+try:
+    from backend.plugin_api import read_json_object, write_json_atomic
+except ImportError:  # app older than backend.plugin_api
+    from frontend.atomic_json import read_json_object, write_json_atomic
+try:
+    from backend.plugin_api import default_app_data_dir
+except ImportError:  # app older than backend.plugin_api
+    from frontend.settings import default_app_data_dir
 
 WEBHOOK_SECRET = "discord_notify_webhook"
 _MAX_CONTENT = 1900
@@ -41,19 +47,28 @@ def _read_cfg() -> dict[str, Any]:
 
 
 def _secret_get(key: str) -> str:
-    from backend.agent.secrets import get_key
+    try:
+        from backend.plugin_api import get_key
+    except ImportError:  # app older than backend.plugin_api
+        from backend.agent.secrets import get_key
 
     return (get_key(key) or "").strip()
 
 
 def _secret_set(key: str, value: str) -> None:
-    from backend.agent.secrets import set_key
+    try:
+        from backend.plugin_api import set_key
+    except ImportError:  # app older than backend.plugin_api
+        from backend.agent.secrets import set_key
 
     set_key(key, value)
 
 
 def _secret_clear(key: str) -> None:
-    from backend.agent.secrets import clear_key
+    try:
+        from backend.plugin_api import clear_key
+    except ImportError:  # app older than backend.plugin_api
+        from backend.agent.secrets import clear_key
 
     clear_key(key)
 
@@ -233,7 +248,10 @@ def _post_safe(url: str, body: dict[str, Any]) -> None:
 def install_hook() -> None:
     """Wrap panel push so every app job-end event can notify. Idempotent."""
     global _orig_resolve
-    from frontend.ui_web import agent_modes
+    try:
+        from backend.plugin_api import agent_modes
+    except ImportError:  # app older than backend.plugin_api
+        from frontend.ui_web import agent_modes
 
     if _orig_resolve is None:
         _orig_resolve = agent_modes._resolve_push
@@ -265,7 +283,10 @@ def uninstall_hook() -> None:
     if _orig_resolve is None:
         return
     try:
-        from frontend.ui_web import agent_modes
+        try:
+            from backend.plugin_api import agent_modes
+        except ImportError:  # app older than backend.plugin_api
+            from frontend.ui_web import agent_modes
 
         agent_modes._resolve_push = _orig_resolve
     except Exception:
